@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .attribution import with_attribution
 from .cache import Snapshot
+from .prediction import Prediction
 from .records import ServerRecord
 
 COLOR = 0xE8743B
@@ -90,5 +91,32 @@ def reminder_embed(servers: list[ServerRecord], snap: Snapshot, now: int) -> dic
         "title": "⏰ Wipe reminder" if len(servers) == 1 else f"⏰ {len(servers)} servers wiping soon",
         "color": COLOR,
         "description": "\n".join(lines),
+    }
+    return with_attribution(embed, fetched_at=snap.fetched_at, is_mock=snap.is_mock)
+
+
+def prediction_embed(region: str, p: Prediction | None, snap: Snapshot, now: int) -> dict:
+    if p is None:
+        desc = (
+            "Not enough history yet. The bot logs every server opening it sees and needs at "
+            "least three separate openings in this region to estimate the next one."
+        )
+        fields = []
+    else:
+        if p.overdue:
+            when = f"**Any time now**. Expected {ts(p.expected_at, 'R')}, no new server seen yet."
+        else:
+            when = f"**{ts(p.expected_at, 'R')}** ({ts(p.expected_at)})"
+        desc = f"{when}\nLikely between {ts(p.earliest, 't')} and {ts(p.latest, 't')}."
+        fields = [
+            {"name": "Last opening", "value": ts(p.last_opened_at, "R"), "inline": True},
+            {"name": "Usual gap", "value": format_duration(p.typical_gap), "inline": True},
+            {"name": "Confidence", "value": f"{p.confidence} ({p.samples} gaps)", "inline": True},
+        ]
+    embed = {
+        "title": f"Next {region} server: estimate",
+        "color": COLOR,
+        "description": desc + "\n\n-# A guess from past openings, not an announcement.",
+        "fields": fields,
     }
     return with_attribution(embed, fetched_at=snap.fetched_at, is_mock=snap.is_mock)

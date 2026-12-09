@@ -29,6 +29,7 @@ class Settings:
     redis_token: str = ""
     robruntracker_api_url: str = ""
     robruntracker_api_key: str = ""
+    nick_timezone: str = "UTC"
     mock_file: Path = field(default=ROOT / "data" / "mock-servers.json")
 
     @property
@@ -62,4 +63,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         redis_token=get("KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN"),
         robruntracker_api_url=get("ROBRUNTRACKER_API_URL"),
         robruntracker_api_key=get("ROBRUNTRACKER_API_KEY"),
+        nick_timezone=get("NICK_TIMEZONE") or "UTC",
     )

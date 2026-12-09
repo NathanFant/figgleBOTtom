@@ -194,7 +194,7 @@ def test_reminders_set_fails_without_channel_access(deps):
 
 def test_command_definitions_are_sane():
     names = [c["name"] for c in COMMANDS]
-    assert names == ["server", "servers", "wipe-reminders"]
+    assert names == ["server", "servers", "next-server", "wipe-reminders"]
     for c in COMMANDS:
         assert 1 <= len(c["description"]) <= 100
 

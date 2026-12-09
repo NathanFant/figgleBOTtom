@@ -42,6 +42,17 @@ class FakeDiscord:
     def __init__(self):
         self.posts = []
         self.fail_status = None
+        self.guilds = [{"id": "g1"}]
+        self.nicks = []
+        self.nick_fail_status = None
+
+    def list_guilds(self):
+        return self.guilds
+
+    def set_own_nick(self, guild_id, nick):
+        if self.nick_fail_status:
+            raise DiscordError(self.nick_fail_status, "no perms")
+        self.nicks.append((guild_id, nick))
 
     def post_message(self, channel_id, *, embeds=None, content=None):
         if self.fail_status:

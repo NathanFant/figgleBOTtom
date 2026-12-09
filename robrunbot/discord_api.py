@@ -37,6 +37,18 @@ class DiscordAPI:
             body["content"] = content
         return self._check(self.client.post(f"/channels/{channel_id}/messages", json=body)).json()
 
+    def list_guilds(self) -> list[dict]:
+        """Servers the bot is in (first 200, plenty for a community bot)."""
+        return self._check(self.client.get("/users/@me/guilds", params={"limit": 200})).json()
+
+    def set_own_nick(self, guild_id: str, nick: str | None) -> None:
+        """Set the bot's nickname in a server. None resets it to the bot's username."""
+        self._check(self.client.patch(f"/guilds/{guild_id}/members/@me", json={"nick": nick}))
+
+    def set_app_description(self, description: str) -> None:
+        """The bot's About Me / profile description."""
+        self._check(self.client.patch("/applications/@me", json={"description": description}))
+
     def put_commands(self, commands: list[dict], guild_id: str | None = None) -> list[dict]:
         path = f"/applications/{self.application_id}"
         path += f"/guilds/{guild_id}/commands" if guild_id else "/commands"

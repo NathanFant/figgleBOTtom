@@ -9,7 +9,8 @@ from .cache import get_snapshot
 from .config import REGIONS, REMINDER_LEADS
 from .deps import Deps
 from .discord_api import DiscordError
-from .formatting import COLOR, lead_label, server_embed, server_list_embed, ts
+from .formatting import COLOR, lead_label, prediction_embed, server_embed, server_list_embed, ts
+from .prediction import predict_region
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +48,11 @@ COMMANDS = [
     {
         "name": "servers",
         "description": "List every ROB RUN server in a region, soonest wipe first",
+        "options": [_region_option],
+    },
+    {
+        "name": "next-server",
+        "description": "Estimate when the next ROB RUN server opens, from past openings",
         "options": [_region_option],
     },
     {
@@ -126,6 +132,8 @@ def handle_interaction(payload: dict, deps: Deps) -> dict:
             return _server(data, deps)
         if name == "servers":
             return _servers(data, deps)
+        if name == "next-server":
+            return _next_server(data, deps)
         if name == "wipe-reminders":
             return _wipe_reminders(payload, data, deps)
     return _reply("Unknown command.", ephemeral=True)
@@ -170,6 +178,15 @@ def _servers(data: dict, deps: Deps) -> dict:
     if not snap:
         return _reply(NO_DATA, ephemeral=True)
     return _reply(embeds=[server_list_embed(region, snap.in_region(region), snap, deps.now())])
+
+
+def _next_server(data: dict, deps: Deps) -> dict:
+    region = _options(data).get("region")
+    snap = _snapshot(deps)  # also keeps the opening history up to date
+    if not snap:
+        return _reply(NO_DATA, ephemeral=True)
+    now = deps.now()
+    return _reply(embeds=[prediction_embed(region, predict_region(deps.store, region, now), snap, now)])
 
 
 def _wipe_reminders(payload: dict, data: dict, deps: Deps) -> dict:

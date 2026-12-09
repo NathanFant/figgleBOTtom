@@ -10,10 +10,28 @@ server's wipe. Server data comes from **[robruntracker.com](https://robruntracke
 |---|---|
 | `/server region:US-0 id:1234` | Population, uptime and wipe countdown for one server. The ID autocompletes. |
 | `/servers region:EU-0` | Every server in a region, soonest wipe first |
+| `/next-server region:US-0` | Estimate when the next server opens, from past openings |
 | `/wipe-reminders set channel before [region]` | Post a reminder in a channel before servers wipe (needs Manage Server) |
 | `/wipe-reminders off` / `status` | Turn reminders off, or show the current settings |
 
 Times use Discord timestamps, so each reader sees their own timezone and the countdowns update live.
+
+### Next-server estimate (shown in the bot's nickname)
+
+Every fetch logs each server's real opening time in Redis (60 days kept). Openings within 10
+minutes of each other count as one event. The estimate is the last opening plus the median of
+the last 20 gaps, with the middle half of the gaps as the likely range. It needs 3+ openings per
+region, and confidence goes from low to high as history grows. See `robrunbot/prediction.py`.
+
+Every 15 minutes the bot sets its nickname in each server it's in, e.g.
+`Next EU 18:40 · US 21:15 UTC` (`MOCK …` on mock data, `now` when overdue, `?` without enough
+history). It's a nickname rather than a rich presence because a presence needs an always-on
+gateway connection, which Vercel's free plan can't keep open. Set `NICK_TIMEZONE` to change the
+timezone. The API is only called when the text changes.
+
+A nickname can't hold a link, so `scripts/register_commands.py` also sets the bot's **About Me**
+to credit robruntracker.com with a link. Check with robruntracker.com that this covers the
+nickname under their terms.
 
 ## Data source terms (robruntracker.com community tier)
 
@@ -36,7 +54,7 @@ Discord's **HTTP interactions**: Discord sends each slash command to a Vercel Fu
 ```
 Discord ──POST /api/interactions──▶ app.py (FastAPI) ──▶ robrunbot/commands.py
                                                 │
-Vercel Schedule (every 15 min) ──GET /api/tick──┤──▶ robrunbot/reminders.py ──▶ Discord REST
+Vercel Schedule (every 15 min) ──GET /api/tick──┤──▶ reminders.py + nickname.py ──▶ Discord REST
                                                 ▼
                          robrunbot/cache.py ◀──▶ Upstash Redis (snapshot, lock, reminder settings)
                                 │ at most once per REFRESH_MINUTES
@@ -56,8 +74,8 @@ Vercel Schedule (every 15 min) ──GET /api/tick──┤──▶ robrunbot/r
 2. **General Information**: copy the *Application ID* and *Public Key*.
 3. **Bot**: Reset Token and copy it. No privileged intents are needed.
 4. Invite the bot (replace `APP_ID`):
-   `https://discord.com/oauth2/authorize?client_id=APP_ID&scope=bot+applications.commands&permissions=19456`
-   (View Channels, Send Messages, Embed Links: enough to post reminders.)
+   `https://discord.com/oauth2/authorize?client_id=APP_ID&scope=bot+applications.commands&permissions=67128320`
+   (View Channels, Send Messages, Embed Links for reminders; Change Nickname for the estimate.)
 
 ### 2. Vercel
 1. Import this GitHub repo as a Vercel project (it detects FastAPI from `app.py`).
@@ -77,7 +95,8 @@ cp .env.example .env.local   # fill in DISCORD_TOKEN, DISCORD_APPLICATION_ID, DI
 .venv/bin/python scripts/register_commands.py           # your test server, appears instantly
 .venv/bin/python scripts/register_commands.py --global  # every server, once you're happy
 ```
-Run it again whenever the command definitions in `robrunbot/commands.py` change.
+Run it again whenever the command definitions in `robrunbot/commands.py` change. It also sets
+the bot's About Me (with the robruntracker.com credit).
 
 ## Development
 
@@ -101,7 +120,9 @@ app.py                     Vercel entrypoint (FastAPI): /api/interactions, /api/
 robrunbot/attribution.py   robruntracker.com credit added to every embed
 robrunbot/cache.py         shared snapshot + once-per-interval fetch lock
 robrunbot/commands.py      slash command definitions and handlers
-robrunbot/reminders.py     wipe reminder tick
+robrunbot/reminders.py     15-minute tick: wipe reminders + nickname
+robrunbot/prediction.py    opening history + next-server estimate
+robrunbot/nickname.py      estimate shown as the bot's nickname
 robrunbot/sources/         data sources (mock, robruntracker)
 robrunbot/store.py         Upstash Redis REST client / in-memory store
 data/mock-servers.json     mock servers for development

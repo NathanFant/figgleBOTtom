@@ -23,6 +23,12 @@ load_dotenv(ROOT / ".env")
 from robrunbot.commands import COMMANDS  # noqa: E402
 from robrunbot.discord_api import DiscordAPI  # noqa: E402
 
+ABOUT_ME = (
+    "Free community bot for ROB RUN EU-0 and US-0 servers: population, uptime and wipe "
+    "countdowns. My nickname shows when the next server is estimated to open, guessed from "
+    "past openings.\n\nServer data from https://robruntracker.com"
+)
+
 
 def main() -> None:
     p = argparse.ArgumentParser()
@@ -37,6 +43,11 @@ def main() -> None:
     result = DiscordAPI(token, app_id).put_commands(COMMANDS, guild_id=guild)
     where = f"guild {guild}" if guild else "globally"
     print(f"Registered {len(result)} commands {where}: {', '.join('/' + c['name'] for c in result)}")
+
+    # The nickname shows estimates without room for a link, so the profile carries the credit.
+    api = DiscordAPI(token, app_id)
+    api.set_app_description(ABOUT_ME)
+    print("Updated the bot's About Me.")
 
 
 if __name__ == "__main__":

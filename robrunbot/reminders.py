@@ -1,4 +1,4 @@
-"""Wipe reminders, run by the Vercel Schedule (every 15 minutes) via /api/tick."""
+"""The 15-minute tick (/api/tick, run by the Vercel Schedule): wipe reminders and the nickname estimate."""
 from __future__ import annotations
 
 import json
@@ -9,6 +9,7 @@ from .commands import REMINDERS_KEY, _snapshot
 from .deps import Deps
 from .discord_api import DiscordError
 from .formatting import reminder_embed
+from .nickname import update_nicknames
 from .records import ServerRecord
 
 log = logging.getLogger(__name__)
@@ -31,6 +32,8 @@ def run_tick(deps: Deps) -> dict:
     snap = _snapshot(deps)
     configs = deps.store.hgetall(REMINDERS_KEY)
     summary = {"guilds": len(configs), "posted": 0, "errors": 0}
+    if snap:
+        summary["nickname"] = update_nicknames(deps, snap)
     if not snap or not configs:
         return summary
 

@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass
 
 from .records import ServerRecord, validate
+from .prediction import record_openings
 
 log = logging.getLogger(__name__)
 
@@ -88,4 +89,8 @@ def get_snapshot(store, source, refresh_seconds: int, clock=time.time) -> Snapsh
 
     snap = Snapshot(fetched_at=now, servers=good, is_mock=source.is_mock)
     _save(store, snap)
+    try:
+        record_openings(store, good, now)
+    except Exception as e:  # history is a nice-to-have; never break commands over it
+        log.error("recording opening history failed: %s", e)
     return snap
