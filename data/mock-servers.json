@@ -1,0 +1,13 @@
+{
+  "_comment": "MOCK DATA for development only. Not real servers and not robruntracker.com's format. Each server repeats a lifetimeHours cycle offset by phaseHours, so times stay realistic whenever the bot runs.",
+  "servers": [
+    { "region": "EU-0", "id": "1021", "population": 48, "lifetimeHours": 72,  "phaseHours": 0 },
+    { "region": "EU-0", "id": "1022", "population": 31, "lifetimeHours": 72,  "phaseHours": 20 },
+    { "region": "EU-0", "id": "1030", "population": 12, "lifetimeHours": 168, "phaseHours": 45 },
+    { "region": "EU-0", "id": "1047", "population": 0,  "lifetimeHours": 48,  "phaseHours": 7 },
+    { "region": "US-0", "id": "1234", "population": 57, "lifetimeHours": 72,  "phaseHours": 10 },
+    { "region": "US-0", "id": "1235", "population": 22, "lifetimeHours": 72,  "phaseHours": 55 },
+    { "region": "US-0", "id": "1240", "population": 39, "lifetimeHours": 168, "phaseHours": 100 },
+    { "region": "US-0", "id": "1302", "population": 5,  "lifetimeHours": 48,  "phaseHours": 30 }
+  ]
+}

@@ -1,0 +1,43 @@
+"""Register the slash commands with Discord. Run again whenever robrunbot/commands.py changes.
+
+    .venv/bin/python scripts/register_commands.py            # to DISCORD_GUILD_ID if set (instant)
+    .venv/bin/python scripts/register_commands.py --global   # to every server (can take a while to appear)
+
+Reads .env.local / .env from the project root.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(ROOT / ".env.local")
+load_dotenv(ROOT / ".env")
+
+from robrunbot.commands import COMMANDS  # noqa: E402
+from robrunbot.discord_api import DiscordAPI  # noqa: E402
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--global", dest="is_global", action="store_true", help="register globally")
+    args = p.parse_args()
+
+    token, app_id = os.environ.get("DISCORD_TOKEN"), os.environ.get("DISCORD_APPLICATION_ID")
+    if not token or not app_id:
+        sys.exit("Set DISCORD_TOKEN and DISCORD_APPLICATION_ID in .env.local first.")
+    guild = None if args.is_global else os.environ.get("DISCORD_GUILD_ID") or None
+
+    result = DiscordAPI(token, app_id).put_commands(COMMANDS, guild_id=guild)
+    where = f"guild {guild}" if guild else "globally"
+    print(f"Registered {len(result)} commands {where}: {', '.join('/' + c['name'] for c in result)}")
+
+
+if __name__ == "__main__":
+    main()
